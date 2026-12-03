@@ -1,98 +1,66 @@
-﻿static void EditBook()
+﻿static void CalculateSummary(
+    int[] idsArray,
+    int[] yearsArray,
+    bool[] issuedArray,
+    int currentCount,
+    out int issuedCount,
+    out int minYear,
+    out int minYearId,
+    out int maxYear,
+    out int maxYearId,
+    out double avgYear)
 {
-    if (count == 0)
+    issuedCount = 0;
+    minYear = yearsArray[0];
+    minYearId = idsArray[0];
+    maxYear = yearsArray[0];
+    maxYearId = idsArray[0];
+    long sumYears = 0;
+
+    for (int i = 0; i < currentCount; i++)
     {
-        Console.WriteLine("Сховище порожнє.");
-        return;
+        if (issuedArray[i])
+        {
+            issuedCount++;
+        }
+
+        if (yearsArray[i] < minYear)
+        {
+            minYear = yearsArray[i];
+            minYearId = idsArray[i];
+        }
+
+        if (yearsArray[i] > maxYear)
+        {
+            maxYear = yearsArray[i];
+            maxYearId = idsArray[i];
+        }
+
+        sumYears += yearsArray[i];
     }
 
-    int id = ReadInt("Номер книги для редагування: ", 1, int.MaxValue);
-    int index = FindIndexById(ids, count, id);
-    if (index == -1)
-    {
-        Console.WriteLine($"Книги №{id} немає.");
-        return;
-    }
-
-    Console.Write($"Назва [{titles[index]}]: ");
-    string titleInput = Console.ReadLine();
-    if (!string.IsNullOrWhiteSpace(titleInput))
-    {
-        titles[index] = titleInput.Trim();
-    }
-
-    while (true)
-    {
-        Console.Write($"Рік видання [{years[index]}]: ");
-        string yearInput = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(yearInput))
-        {
-            break;
-        }
-        if (int.TryParse(yearInput, out int newYear) && newYear >= 1450 && newYear <= 2026)
-        {
-            years[index] = newYear;
-            break;
-        }
-        Console.WriteLine("Потрібне ціле число від 1450 до 2026 або порожній Enter.");
-    }
-
-    while (true)
-    {
-        string currentStatus = issued[index] ? "так" : "ні";
-        Console.Write($"Видана читачеві [{currentStatus}] (так/ні): ");
-        string issuedInput = Console.ReadLine()?.Trim().ToLower();
-        if (string.IsNullOrEmpty(issuedInput))
-        {
-            break;
-        }
-        if (issuedInput == "так")
-        {
-            issued[index] = true;
-            break;
-        }
-        if (issuedInput == "ні")
-        {
-            issued[index] = false;
-            break;
-        }
-        Console.WriteLine("Введіть «так», «ні» або натисніть Enter.");
-    }
-
-    Console.WriteLine($"Запис №{id} оновлено.");
+    avgYear = (double)sumYears / currentCount;
 }
 
-static void DeleteBook()
+static void ShowSummary()
 {
     if (count == 0)
     {
-        Console.WriteLine("Сховище порожнє.");
+        Console.WriteLine("Сховище порожнє, підсумки порахувати неможливо.");
         return;
     }
 
-    int id = ReadInt("Номер книги для видалення: ", 1, int.MaxValue);
-    int index = FindIndexById(ids, count, id);
-    if (index == -1)
-    {
-        Console.WriteLine($"Книги №{id} немає.");
-        return;
-    }
+    CalculateSummary(
+        ids, years, issued, count,
+        out int issuedCount,
+        out int minYear, out int minYearId,
+        out int maxYear, out int maxYearId,
+        out double avgYear);
 
-    Console.Write($"Видалити книгу №{id} («{titles[index]}»)? (так/ні): ");
-    if (Console.ReadLine()?.Trim().ToLower() != "так")
-    {
-        Console.WriteLine("Скасовано.");
-        return;
-    }
-
-    for (int i = index; i < count - 1; i++)
-    {
-        ids[i] = ids[i + 1];
-        titles[i] = titles[i + 1];
-        years[i] = years[i + 1];
-        issued[i] = issued[i + 1];
-    }
-
-    count--;
-    Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
+    Console.WriteLine("=== ПІДСУМКИ БІБЛІОТЕКИ ===");
+    Console.WriteLine($"Усього записів: {count}");
+    Console.WriteLine($"Видано читачам: {issuedCount}");
+    Console.WriteLine($"Найдавніше видання: {minYear} р. (книга №{minYearId})");
+    Console.WriteLine($"Найновіше видання: {maxYear} р. (книга №{maxYearId})");
+    Console.WriteLine($"Середній рік видання: {avgYear:F1}");
 }
