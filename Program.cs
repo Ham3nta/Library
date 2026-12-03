@@ -1,46 +1,36 @@
-﻿static void AddBook()
+﻿static void ShowBooks()
 {
-    if (count == Capacity)
+    if (count == 0)
     {
-        Console.WriteLine("Сховище заповнене.");
+        Console.WriteLine("Записів поки немає.");
         return;
     }
 
-    string title = ReadText("Назва книги: ");
-    int year = ReadInt("Рік видання: ", 1450, 2026);
-    bool isIssued = ReadBool("Видана читачеві (так/ні): ");
-
-    ids[count] = nextId;
-    titles[count] = title;
-    years[count] = year;
-    issued[count] = isIssued;
-
-    count++;
-    nextId++;
-
-    Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
-}
-
-static void SeedBooks()
-{
-    string[] sampleTitles = { "Тигролови", "Місто", "Лісова пісня", "Кайдашева сім'я", "Захар Беркут", "Тіні забутих предків" };
-    int[] sampleYears = { 1944, 1928, 1911, 1879, 1883, 1911 };
-    bool[] sampleIssued = { true, false, true, false, false, true };
-
-    int added = 0;
-    for (int i = 0; i < sampleTitles.Length; i++)
+    Console.WriteLine($"{"№",4}{"Назва",-26}{"Рік",6}{"Видана",9}");
+    for (int i = 0; i < count; i++)
     {
-        if (count == Capacity) break;
-
-        ids[count] = nextId;
-        titles[count] = sampleTitles[i];
-        years[count] = sampleYears[i];
-        issued[count] = sampleIssued[i];
-
-        count++;
-        nextId++;
-        added++;
+        string mark = issued[i] ? "так" : "ні";
+        Console.WriteLine($"{ids[i],4}{titles[i],-26}{years[i],6}{mark,9}");
     }
 
-    Console.WriteLine($"Додано тестових записів: {added}.");
+    int issuedCount = CountIssuedBooks(issued, count);
+    Console.WriteLine($"\nЗаписів: {count}. Видано читачам: {issuedCount}.");
+}
+
+static int CountIssuedBooks(bool[] issuedArray, int currentCount)
+{
+    if (currentCount == 0)
+    {
+        return 0;
+    }
+
+    int total = 0;
+    for (int i = 0; i < currentCount; i++)
+    {
+        if (issuedArray[i])
+        {
+            total++;
+        }
+    }
+    return total;
 }
