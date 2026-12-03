@@ -1,47 +1,46 @@
-﻿const int Capacity = 100;
-static int[] ids = new int[Capacity];
-static string[] titles = new string[Capacity];
-static int[] years = new int[Capacity];
-static bool[] issued = new bool[Capacity];
-
-static int count = 0;
-static int nextId = 1;
-
-static string ReadText(string prompt)
+﻿static void AddBook()
 {
-    while (true)
+    if (count == Capacity)
     {
-        Console.Write(prompt);
-        string input = Console.ReadLine();
-        if (!string.IsNullOrWhiteSpace(input))
-        {
-            return input.Trim();
-        }
-        Console.WriteLine("Рядок не може бути порожнім.");
+        Console.WriteLine("Сховище заповнене.");
+        return;
     }
+
+    string title = ReadText("Назва книги: ");
+    int year = ReadInt("Рік видання: ", 1450, 2026);
+    bool isIssued = ReadBool("Видана читачеві (так/ні): ");
+
+    ids[count] = nextId;
+    titles[count] = title;
+    years[count] = year;
+    issued[count] = isIssued;
+
+    count++;
+    nextId++;
+
+    Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
 }
 
-static int ReadInt(string prompt, int min, int max)
+static void SeedBooks()
 {
-    while (true)
-    {
-        Console.Write(prompt);
-        if (int.TryParse(Console.ReadLine(), out int value) && value >= min && value <= max)
-        {
-            return value;
-        }
-        Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
-    }
-}
+    string[] sampleTitles = { "Тигролови", "Місто", "Лісова пісня", "Кайдашева сім'я", "Захар Беркут", "Тіні забутих предків" };
+    int[] sampleYears = { 1944, 1928, 1911, 1879, 1883, 1911 };
+    bool[] sampleIssued = { true, false, true, false, false, true };
 
-static bool ReadBool(string prompt)
-{
-    while (true)
+    int added = 0;
+    for (int i = 0; i < sampleTitles.Length; i++)
     {
-        Console.Write(prompt);
-        string input = Console.ReadLine()?.Trim().ToLower();
-        if (input == "так") return true;
-        if (input == "ні") return false;
-        Console.WriteLine("Введіть «так» або «ні».");
+        if (count == Capacity) break;
+
+        ids[count] = nextId;
+        titles[count] = sampleTitles[i];
+        years[count] = sampleYears[i];
+        issued[count] = sampleIssued[i];
+
+        count++;
+        nextId++;
+        added++;
     }
+
+    Console.WriteLine($"Додано тестових записів: {added}.");
 }
