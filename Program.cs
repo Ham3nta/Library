@@ -101,14 +101,63 @@ class Program
         }
     }
 
-    static string ReadText(string prompt)
+    static string Normalize(string input)
+    {
+        if (input == null) return "";
+        string result = input.Trim();
+        while (result.Contains("  "))
+        {
+            result = result.Replace("  ", " ");
+        }
+        return result;
+    }
+
+    static bool LooksLikeName(string value, bool allowDigits)
+    {
+        int letterCount = 0;
+        for (int i = 0; i < value.Length; i++)
+        {
+            char c = value[i];
+            if (char.IsLetter(c))
+            {
+                letterCount++;
+            }
+            else if (allowDigits && char.IsDigit(c))
+            {
+                continue;
+            }
+            else if (c != ' ' && c != '-' && c != '\'' && c != '’' && c != '.' && c != ',')
+            {
+                return false;
+            }
+        }
+        return letterCount >= 2;
+    }
+
+    static string ReadValidatedText(string prompt, int minLen, int maxLen, bool allowDigits)
     {
         while (true)
         {
             Console.Write(prompt);
-            string input = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(input)) return input.Trim();
-            Console.WriteLine("Рядок не може бути порожнім.");
+            string value = Normalize(Console.ReadLine());
+            if (value.Length < minLen)
+            {
+                Console.WriteLine($"Треба щонайменше {minLen} символи.");
+                continue;
+            }
+            if (value.Length > maxLen)
+            {
+                Console.WriteLine($"Не більше {maxLen} символів.");
+                continue;
+            }
+            if (!LooksLikeName(value, allowDigits))
+            {
+                Console.WriteLine(allowDigits
+                    ? "Назва має містити щонайменше 2 літери і не містити спецсимволів."
+                    : "Поле має містити лише літери (мінімум 2), пробіли, дефіси або апострофи без цифр.");
+                continue;
+            }
+            return value;
         }
     }
 
@@ -127,7 +176,7 @@ class Program
         while (true)
         {
             Console.Write(prompt);
-            string input = Console.ReadLine()?.Trim().ToLower();
+            string input = Normalize(Console.ReadLine()).ToLower();
             if (input == "так") return true;
             if (input == "ні") return false;
             Console.WriteLine("Введіть «так» або «ні».");
@@ -149,10 +198,10 @@ class Program
             return;
         }
 
-        string name = ReadText("Назва жанру: ");
+        string name = ReadValidatedText("Назва жанру: ", 2, 40, false);
         for (int i = 0; i < genCount; i++)
         {
-            if (genNames[i].ToLower() == name.ToLower())
+            if (genNames[i].IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0 && genNames[i].Length == name.Length)
             {
                 Console.WriteLine("Такий жанр уже є в довіднику.");
                 return;
@@ -257,7 +306,7 @@ class Program
         int selectedGenreId = SelectActiveGenre();
         if (selectedGenreId == -1) return;
 
-        string title = ReadText("Назва книги: ");
+        string title = ReadValidatedText("Назва книги: ", 2, 80, true);
         int year = ReadInt("Рік видання: ", 1450, 2026);
         bool isIssued = ReadBool("Видана читачеві (так/ні): ");
 
@@ -284,12 +333,10 @@ class Program
                 genCount++;
             }
         }
-
         string[] sampleTitles = { "Тигролови", "Місто", "Лісова пісня", "Кайдашева сім'я", "Захар Беркут", "Тіні забутих предків" };
         int[] sampleGenreIds = { 1, 2, 3, 4, 5, 4 };
         int[] sampleYears = { 1944, 1928, 1911, 1879, 1883, 1911 };
         bool[] sampleIssued = { true, false, true, false, false, true };
-
         int added = 0;
         for (int i = 0; i < sampleTitles.Length && count < Capacity; i++)
         {
@@ -304,27 +351,24 @@ class Program
         }
         Console.WriteLine($"Додано тестових записів: {added}.");
     }
-
     static void ShowBooks()
     {
         if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
         Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
         for (int i = 0; i < count; i++)
             Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
-
         int issuedCount = 0;
         for (int i = 0; i < count; i++) if (issued[i]) issuedCount++;
         Console.WriteLine($"\nЗаписів: {count}. Видано читачам: {issuedCount}.");
     }
-
     static void SearchByTitle()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
-        string query = ReadText("Частина назви книги: ");
+        string query = Normalize(ReadValidatedText("Частина назви книги: ", 1, 80, true));
         int found = 0;
         for (int i = 0; i < count; i++)
         {
-            if (titles[i].ToLower().Contains(query.ToLower()))
+            if (titles[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
                 Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
@@ -357,11 +401,20 @@ class Program
         int id = ReadInt("Номер книги для редагування: ", 1, int.MaxValue);
         int index = FindIndexById(ids, count, id);
         if (index == -1) { Console.WriteLine($"Книги №{id} немає."); return; }
-        Console.Write($"Назва [{titles[index]}]: ");
-        string titleInput = Console.ReadLine();
-        if (!string.IsNullOrWhiteSpace(titleInput)) titles[index] = titleInput.Trim();
+        while (true)
+        {
+            Console.Write($"Назва [{titles[index]}]: ");
+            string titleInput = Normalize(Console.ReadLine());
+            if (titleInput.Length == 0) break;
+            if (titleInput.Length >= 2 && titleInput.Length <= 80 && LooksLikeName(titleInput, true))
+            {
+                titles[index] = titleInput;
+                break;
+            }
+            Console.WriteLine("Некоректна назва (від 2 до 80 символів, мінімум 2 літери) або порожній Enter.");
+        }
         Console.Write($"Змінити жанр [{GenreName(genreIds[index])}]? (так/ні): ");
-        if (Console.ReadLine()?.Trim().ToLower() == "так")
+        if (Normalize(Console.ReadLine()).ToLower() == "так")
         {
             int newGenre = SelectActiveGenre();
             if (newGenre != -1) genreIds[index] = newGenre;
@@ -369,16 +422,16 @@ class Program
         while (true)
         {
             Console.Write($"Рік видання [{years[index]}]: ");
-            string yearInput = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(yearInput)) break;
+            string yearInput = Normalize(Console.ReadLine());
+            if (yearInput.Length == 0) break;
             if (int.TryParse(yearInput, out int newYear) && newYear >= 1450 && newYear <= 2026) { years[index] = newYear; break; }
             Console.WriteLine("Потрібне ціле число від 1450 до 2026 або порожній Enter.");
         }
         while (true)
         {
             Console.Write($"Видана читачеві [{(issued[index] ? "так" : "ні")}] (так/ні): ");
-            string issuedInput = Console.ReadLine()?.Trim().ToLower();
-            if (string.IsNullOrEmpty(issuedInput)) break;
+            string issuedInput = Normalize(Console.ReadLine()).ToLower();
+            if (issuedInput.Length == 0) break;
             if (issuedInput == "так") { issued[index] = true; break; }
             if (issuedInput == "ні") { issued[index] = false; break; }
             Console.WriteLine("Введіть «так», «ні» або натисніть Enter.");
@@ -392,7 +445,7 @@ class Program
         int index = FindIndexById(ids, count, id);
         if (index == -1) { Console.WriteLine($"Книги №{id} немає."); return; }
         Console.Write($"Видалити книгу №{id} («{titles[index]}»)? (так/ні): ");
-        if (Console.ReadLine()?.Trim().ToLower() != "так") { Console.WriteLine("Скасовано."); return; }
+        if (Normalize(Console.ReadLine()).ToLower() != "так") { Console.WriteLine("Скасовано."); return; }
         for (int i = index; i < count - 1; i++)
         {
             ids[i] = ids[i + 1];
