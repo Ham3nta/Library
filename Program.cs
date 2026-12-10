@@ -12,6 +12,13 @@ class Program
     static int count = 0;
     static int nextId = 1;
 
+    const int GenreCapacity = 20;
+    static int[] genIds = new int[GenreCapacity];
+    static string[] genNames = new string[GenreCapacity];
+    static bool[] genActive = new bool[GenreCapacity];
+    static int genCount = 0;
+    static int nextGenId = 1;
+
     static void Main()
     {
         Console.OutputEncoding = Encoding.UTF8;
@@ -34,6 +41,7 @@ class Program
                 case "6": ShowSummary(); break;
                 case "7": SeedBooks(); break;
                 case "8": CalculateFineMenu(); break;
+                case "10": GenreMenu(); break;
                 case "0": return;
                 default: Console.WriteLine("Невідома команда."); break;
             }
@@ -51,7 +59,27 @@ class Program
         Console.WriteLine("6 — Підсумки");
         Console.WriteLine("7 — Заповнити тестовими даними");
         Console.WriteLine("8 — Розрахунок пені за прострочення");
+        Console.WriteLine("10 — Довідник жанрів");
         Console.WriteLine("0 — Вихід");
+    }
+
+    static void GenreMenu()
+    {
+        Console.WriteLine("=== ДОВІДНИК ЖАНРІВ ===");
+        Console.WriteLine("1 — Показати всі жанри");
+        Console.WriteLine("2 — Додати жанр");
+        Console.WriteLine("3 — Вимкнути жанр");
+        Console.Write("Ваш вибір: ");
+        string subChoice = Console.ReadLine();
+        Console.WriteLine();
+
+        switch (subChoice)
+        {
+            case "1": ShowGenres(); break;
+            case "2": AddGenre(); break;
+            case "3": ToggleGenreActive(); break;
+            default: Console.WriteLine("Невідома команда довідника."); break;
+        }
     }
 
     static void SearchMenu()
@@ -110,6 +138,87 @@ class Program
         return -1;
     }
 
+    static void AddGenre()
+    {
+        if (genCount == GenreCapacity)
+        {
+            Console.WriteLine("Довідник жанрів заповнений.");
+            return;
+        }
+
+        string name = ReadText("Назва жанру: ");
+        for (int i = 0; i < genCount; i++)
+        {
+            if (genNames[i].ToLower() == name.ToLower())
+            {
+                Console.WriteLine("Такий жанр уже є в довіднику.");
+                return;
+            }
+        }
+
+        genIds[genCount] = nextGenId;
+        genNames[genCount] = name;
+        genActive[genCount] = true;
+        genCount++;
+        nextGenId++;
+        Console.WriteLine("Жанр додано.");
+    }
+
+    static void ShowGenres()
+    {
+        if (genCount == 0)
+        {
+            Console.WriteLine("Довідник жанрів порожній.");
+            return;
+        }
+
+        Console.WriteLine($"{"Код",4}  {"Жанр",-24}  {"Стан",-10}");
+        for (int i = 0; i < genCount; i++)
+        {
+            string status = genActive[i] ? "активний" : "вимкнений";
+            Console.WriteLine($"{genIds[i],4}  {genNames[i],-24}  {status,-10}");
+        }
+    }
+
+    static void ToggleGenreActive()
+    {
+        if (genCount == 0)
+        {
+            Console.WriteLine("Довідник жанрів порожній.");
+            return;
+        }
+
+        ShowGenres();
+        int id = ReadInt("Введіть код жанру для вимкнення: ", 1, int.MaxValue);
+        int idx = GenreIndex(id);
+        if (idx == -1)
+        {
+            Console.WriteLine("Жанр із таким кодом не знайдено.");
+            return;
+        }
+
+        genActive[idx] = false;
+        Console.WriteLine($"Жанр «{genNames[idx]}» вимкнено.");
+    }
+
+    static string GenreName(int id)
+    {
+        for (int i = 0; i < genCount; i++)
+        {
+            if (genIds[i] == id) return genNames[i];
+        }
+        return "(невідома)";
+    }
+
+    static int GenreIndex(int id)
+    {
+        for (int i = 0; i < genCount; i++)
+        {
+            if (genIds[i] == id) return i;
+        }
+        return -1;
+    }
+
     static void AddBook()
     {
         if (count == Capacity) { Console.WriteLine("Сховище заповнене."); return; }
@@ -157,6 +266,7 @@ class Program
         for (int i = 0; i < count; i++) if (issued[i]) issuedCount++;
         Console.WriteLine($"\nЗаписів: {count}. Видано читачам: {issuedCount}.");
     }
+
     static void SearchByTitle()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
@@ -201,11 +311,9 @@ class Program
         int id = ReadInt("Номер книги для редагування: ", 1, int.MaxValue);
         int index = FindIndexById(ids, count, id);
         if (index == -1) { Console.WriteLine($"Книги №{id} немає."); return; }
-
         Console.Write($"Назва [{titles[index]}]: ");
         string titleInput = Console.ReadLine();
         if (!string.IsNullOrWhiteSpace(titleInput)) titles[index] = titleInput.Trim();
-
         while (true)
         {
             Console.Write($"Рік видання [{years[index]}]: ");
@@ -214,7 +322,6 @@ class Program
             if (int.TryParse(yearInput, out int newYear) && newYear >= 1450 && newYear <= 2026) { years[index] = newYear; break; }
             Console.WriteLine("Потрібне ціле число від 1450 до 2026 або порожній Enter.");
         }
-
         while (true)
         {
             Console.Write($"Видана читачеві [{(issued[index] ? "так" : "ні")}] (так/ні): ");
@@ -226,17 +333,14 @@ class Program
         }
         Console.WriteLine($"Запис №{id} оновлено.");
     }
-
     static void DeleteBook()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
         int id = ReadInt("Номер книги для видалення: ", 1, int.MaxValue);
         int index = FindIndexById(ids, count, id);
         if (index == -1) { Console.WriteLine($"Книги №{id} немає."); return; }
-
         Console.Write($"Видалити книгу №{id} («{titles[index]}»)? (так/ні): ");
         if (Console.ReadLine()?.Trim().ToLower() != "так") { Console.WriteLine("Скасовано."); return; }
-
         for (int i = index; i < count - 1; i++)
         {
             ids[i] = ids[i + 1];
@@ -247,14 +351,12 @@ class Program
         count--;
         Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
     }
-
     static void CalculateSummary(int[] idsArr, int[] yearsArr, bool[] issuedArr, int cnt, out int issuedCnt, out int minY, out int minId, out int maxY, out int maxId, out double avgY)
     {
         issuedCnt = 0;
         minY = yearsArr[0]; minId = idsArr[0];
         maxY = yearsArr[0]; maxId = idsArr[0];
         long sumY = 0;
-
         for (int i = 0; i < cnt; i++)
         {
             if (issuedArr[i]) issuedCnt++;
@@ -264,12 +366,10 @@ class Program
         }
         avgY = (double)sumY / cnt;
     }
-
     static void ShowSummary()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
         CalculateSummary(ids, years, issued, count, out int issuedCnt, out int minY, out int minId, out int maxY, out int maxId, out double avgY);
-
         Console.WriteLine("=== ПІДСУМКИ БІБЛІОТЕКИ ===");
         Console.WriteLine($"Усього записів: {count}");
         Console.WriteLine($"Видано читачам: {issuedCnt}");
@@ -277,7 +377,6 @@ class Program
         Console.WriteLine($"Найновіше видання: {maxY} р. (книга №{maxId})");
         Console.WriteLine($"Середній рік видання: {avgY:F1}");
     }
-
     static void CalculateFineMenu()
     {
         int days = ReadInt("Кількість днів прострочення: ", 0, 3650);
