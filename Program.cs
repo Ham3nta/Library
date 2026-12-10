@@ -39,9 +39,10 @@ class Program
                 case "3": SearchMenu(); break;
                 case "4": EditBook(); break;
                 case "5": DeleteBook(); break;
-                case "6": ShowSummary(); break;
+                case "6": ShowPivotTable(); break;
                 case "7": SeedBooks(); break;
                 case "8": CalculateFineMenu(); break;
+                case "9": ShowSummary(); break;
                 case "10": GenreMenu(); break;
                 case "0": return;
                 default: Console.WriteLine("Невідома команда."); break;
@@ -57,9 +58,10 @@ class Program
         Console.WriteLine("3 — Знайти книгу за умовою");
         Console.WriteLine("4 — Змінити запис");
         Console.WriteLine("5 — Видалити запис");
-        Console.WriteLine("6 — Підсумки");
+        Console.WriteLine("6 — Зведена таблиця (жанри × статус)");
         Console.WriteLine("7 — Заповнити тестовими даними");
         Console.WriteLine("8 — Розрахунок пені за прострочення");
+        Console.WriteLine("9 — Загальні підсумки");
         Console.WriteLine("10 — Довідник жанрів");
         Console.WriteLine("0 — Вихід");
     }
@@ -401,6 +403,43 @@ class Program
         }
         count--;
         Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
+    }
+    static int[,] BuildGrid()
+    {
+        int[,] grid = new int[genCount, 2];
+        for (int k = 0; k < count; k++)
+        {
+            int row = GenreIndex(genreIds[k]);
+            int col = issued[k] ? 1 : 0;
+            if (row >= 0)
+            {
+                grid[row, col]++;
+            }
+        }
+        return grid;
+    }
+    static void ShowPivotTable()
+    {
+        if (genCount == 0)
+        {
+            Console.WriteLine("Довідник жанрів порожній. Неможливо побудувати зведену таблицю.");
+            return;
+        }
+        int[,] grid = BuildGrid();
+        int rows = grid.GetLength(0);
+        int cols = grid.GetLength(1);
+        Console.WriteLine("\n=== ЗВЕДЕНА ТАБЛИЦЯ (КІЛЬКІСТЬ КНИГ) ===");
+        Console.WriteLine($"{"Жанр",-26} | {"У фонді",10} | {"Видана",10}");
+        Console.WriteLine(new string('-', 52));
+        for (int i = 0; i < rows; i++)
+        {
+            Console.Write($"{genNames[i],-26} |");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($" {grid[i, j],10} |");
+            }
+            Console.WriteLine();
+        }
     }
     static void CalculateSummary(int[] idsArr, int[] yearsArr, bool[] issuedArr, int cnt, out int issuedCnt, out int minY, out int minId, out int maxY, out int maxId, out double avgY)
     {
