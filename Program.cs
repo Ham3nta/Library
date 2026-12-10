@@ -6,6 +6,7 @@ class Program
     const int Capacity = 100;
     static int[] ids = new int[Capacity];
     static string[] titles = new string[Capacity];
+    static int[] genreIds = new int[Capacity];
     static int[] years = new int[Capacity];
     static bool[] issued = new bool[Capacity];
 
@@ -219,15 +220,48 @@ class Program
         return -1;
     }
 
+    static int SelectActiveGenre()
+    {
+        bool hasActive = false;
+        Console.WriteLine("Доступні жанри:");
+        for (int i = 0; i < genCount; i++)
+        {
+            if (genActive[i])
+            {
+                Console.WriteLine($"  {genIds[i]} — {genNames[i]}");
+                hasActive = true;
+            }
+        }
+
+        if (!hasActive)
+        {
+            Console.WriteLine("Немає активних жанрів. Спочатку додайте жанр у довідник (пункт 10).");
+            return -1;
+        }
+
+        while (true)
+        {
+            int id = ReadInt("Оберіть код жанру: ", 1, int.MaxValue);
+            int idx = GenreIndex(id);
+            if (idx >= 0 && genActive[idx]) return id;
+            Console.WriteLine("Помилка: оберіть код існуючого та активного жанру.");
+        }
+    }
+
     static void AddBook()
     {
         if (count == Capacity) { Console.WriteLine("Сховище заповнене."); return; }
+
+        int selectedGenreId = SelectActiveGenre();
+        if (selectedGenreId == -1) return;
+
         string title = ReadText("Назва книги: ");
         int year = ReadInt("Рік видання: ", 1450, 2026);
         bool isIssued = ReadBool("Видана читачеві (так/ні): ");
 
         ids[count] = nextId;
         titles[count] = title;
+        genreIds[count] = selectedGenreId;
         years[count] = year;
         issued[count] = isIssued;
         count++;
@@ -237,7 +271,20 @@ class Program
 
     static void SeedBooks()
     {
+        if (genCount == 0)
+        {
+            string[] sampleGenres = { "Пригодницький роман", "Урбаністичний роман", "Драма-феєрія", "Соціально-побутова повість", "Історична повість" };
+            for (int i = 0; i < sampleGenres.Length && genCount < GenreCapacity; i++)
+            {
+                genIds[genCount] = nextGenId++;
+                genNames[genCount] = sampleGenres[i];
+                genActive[genCount] = true;
+                genCount++;
+            }
+        }
+
         string[] sampleTitles = { "Тигролови", "Місто", "Лісова пісня", "Кайдашева сім'я", "Захар Беркут", "Тіні забутих предків" };
+        int[] sampleGenreIds = { 1, 2, 3, 4, 5, 4 };
         int[] sampleYears = { 1944, 1928, 1911, 1879, 1883, 1911 };
         bool[] sampleIssued = { true, false, true, false, false, true };
 
@@ -246,6 +293,7 @@ class Program
         {
             ids[count] = nextId;
             titles[count] = sampleTitles[i];
+            genreIds[count] = sampleGenreIds[i];
             years[count] = sampleYears[i];
             issued[count] = sampleIssued[i];
             count++;
@@ -258,9 +306,9 @@ class Program
     static void ShowBooks()
     {
         if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
-        Console.WriteLine($"{"№",4}  {"Назва",-26}{"Рік",6}{"Видана",9}");
+        Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
         for (int i = 0; i < count; i++)
-            Console.WriteLine($"{ids[i],4}  {titles[i],-26}{years[i],6}{(issued[i] ? "так" : "ні"),9}");
+            Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
 
         int issuedCount = 0;
         for (int i = 0; i < count; i++) if (issued[i]) issuedCount++;
@@ -272,39 +320,35 @@ class Program
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
         string query = ReadText("Частина назви книги: ");
         int found = 0;
-
         for (int i = 0; i < count; i++)
         {
-            if (titles[i].Contains(query))
+            if (titles[i].ToLower().Contains(query.ToLower()))
             {
-                if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-26}{"Рік",6}{"Видана",9}");
-                Console.WriteLine($"{ids[i],4}  {titles[i],-26}{years[i],6}{(issued[i] ? "так" : "ні"),9}");
+                if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
+                Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
                 found++;
             }
         }
         Console.WriteLine(found == 0 ? "Нічого не знайдено." : $"\nЗнайдено записів: {found}.");
     }
-
     static void SearchByYearRange()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
         int from = ReadInt("Рік від: ", 1450, 2026);
         int to = ReadInt("Рік до: ", 1450, 2026);
         if (from > to) { Console.WriteLine("Помилка: нижня межа більша за верхню."); return; }
-
         int found = 0;
         for (int i = 0; i < count; i++)
         {
             if (years[i] >= from && years[i] <= to)
             {
-                if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-26}{"Рік",6}{"Видана",9}");
-                Console.WriteLine($"{ids[i],4}  {titles[i],-26}{years[i],6}{(issued[i] ? "так" : "ні"),9}");
+                if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
+                Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
                 found++;
             }
         }
         Console.WriteLine(found == 0 ? "Книг у вказаному діапазоні не знайдено." : $"\nЗнайдено записів: {found}.");
     }
-
     static void EditBook()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
@@ -314,6 +358,12 @@ class Program
         Console.Write($"Назва [{titles[index]}]: ");
         string titleInput = Console.ReadLine();
         if (!string.IsNullOrWhiteSpace(titleInput)) titles[index] = titleInput.Trim();
+        Console.Write($"Змінити жанр [{GenreName(genreIds[index])}]? (так/ні): ");
+        if (Console.ReadLine()?.Trim().ToLower() == "так")
+        {
+            int newGenre = SelectActiveGenre();
+            if (newGenre != -1) genreIds[index] = newGenre;
+        }
         while (true)
         {
             Console.Write($"Рік видання [{years[index]}]: ");
@@ -345,6 +395,7 @@ class Program
         {
             ids[i] = ids[i + 1];
             titles[i] = titles[i + 1];
+            genreIds[i] = genreIds[i + 1];
             years[i] = years[i + 1];
             issued[i] = issued[i + 1];
         }
