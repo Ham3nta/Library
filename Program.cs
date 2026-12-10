@@ -404,7 +404,7 @@ class Program
         count--;
         Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
     }
-    static int[,] BuildGrid()
+    static int[,] BuildGrid(bool sumYearsMode)
     {
         int[,] grid = new int[genCount, 2];
         for (int k = 0; k < count; k++)
@@ -413,7 +413,10 @@ class Program
             int col = issued[k] ? 1 : 0;
             if (row >= 0)
             {
-                grid[row, col]++;
+                if (sumYearsMode)
+                    grid[row, col] += years[k];
+                else
+                    grid[row, col]++;
             }
         }
         return grid;
@@ -425,21 +428,48 @@ class Program
             Console.WriteLine("Довідник жанрів порожній. Неможливо побудувати зведену таблицю.");
             return;
         }
-        int[,] grid = BuildGrid();
+        Console.WriteLine("Оберіть показник для зведеної таблиці:");
+        Console.WriteLine("1 — Кількість книг");
+        Console.WriteLine("2 — Сума років видання");
+        int mode = ReadInt("Ваш вибір: ", 1, 2);
+        bool sumYearsMode = (mode == 2);
+        int[,] grid = BuildGrid(sumYearsMode);
         int rows = grid.GetLength(0);
         int cols = grid.GetLength(1);
-        Console.WriteLine("\n=== ЗВЕДЕНА ТАБЛИЦЯ (КІЛЬКІСТЬ КНИГ) ===");
-        Console.WriteLine($"{"Жанр",-26} | {"У фонді",10} | {"Видана",10}");
-        Console.WriteLine(new string('-', 52));
+        Console.WriteLine(sumYearsMode
+        ? "\n=== ЗВЕДЕНА ТАБЛИЦЯ (СУМА РОКІВ ВИДАННЯ) ==="
+        : "\n=== ЗВЕДЕНА ТАБЛИЦЯ (КІЛЬКІСТЬ КНИГ) ===");
+        Console.WriteLine($"{"Жанр",-26} | {"У фонді",10} | {"Видана",10} | {"Разом",10}");
+        Console.WriteLine(new string('-', 65));
+        int[] colTotals = new int[cols];
+        int grandTotalRows = 0;
         for (int i = 0; i < rows; i++)
         {
+            int rowTotal = 0;
             Console.Write($"{genNames[i],-26} |");
             for (int j = 0; j < cols; j++)
             {
                 Console.Write($" {grid[i, j],10} |");
+                rowTotal += grid[i, j];
+                colTotals[j] += grid[i, j];
             }
-            Console.WriteLine();
+            Console.WriteLine($" {rowTotal,10}");
+            grandTotalRows += rowTotal;
         }
+        Console.WriteLine(new string('-', 65));
+        int grandTotalCols = 0;
+        Console.Write($"{"Разом",-26} |");
+        for (int j = 0; j < cols; j++)
+        {
+            Console.Write($" {colTotals[j],10} |");
+            grandTotalCols += colTotals[j];
+        }
+        Console.WriteLine($" {grandTotalRows,10}");
+        Console.WriteLine($"\nПеревірка: сума підсумків рядків = {grandTotalRows}, сума підсумків стовпців = {grandTotalCols}.");
+        if (grandTotalRows == grandTotalCols)
+            Console.WriteLine("Підсумки збіглися — таблицю пораховано правильно.");
+        else
+            Console.WriteLine("Помилка: підсумки не збігаються!");
     }
     static void CalculateSummary(int[] idsArr, int[] yearsArr, bool[] issuedArr, int cnt, out int issuedCnt, out int minY, out int minId, out int maxY, out int maxId, out double avgY)
     {
