@@ -112,6 +112,13 @@ class Program
         return result;
     }
 
+    static string Fit(string value, int width)
+    {
+        if (value == null) value = "";
+        if (value.Length <= width) return value.PadRight(width);
+        return value.Substring(0, width - 1) + "…";
+    }
+
     static bool LooksLikeName(string value, bool allowDigits)
     {
         int letterCount = 0;
@@ -224,11 +231,11 @@ class Program
             return;
         }
 
-        Console.WriteLine($"{"Код",4}  {"Жанр",-24}  {"Стан",-10}");
+        Console.WriteLine($"{"Код",4}  {Fit("Жанр", 24)}  {"Стан",-10}");
         for (int i = 0; i < genCount; i++)
         {
             string status = genActive[i] ? "активний" : "вимкнений";
-            Console.WriteLine($"{genIds[i],4}  {genNames[i],-24}  {status,-10}");
+            Console.WriteLine($"{genIds[i],4}  {Fit(genNames[i], 24)}  {status,-10}");
         }
     }
 
@@ -354,9 +361,9 @@ class Program
     static void ShowBooks()
     {
         if (count == 0) { Console.WriteLine("Записів поки немає."); return; }
-        Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
+        Console.WriteLine($"{"№",4}  {Fit("Назва", 25)} {Fit("Жанр", 22)} {"Рік",6} {"Видана",8}");
         for (int i = 0; i < count; i++)
-            Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
+            Console.WriteLine($"{ids[i],4}  {Fit(titles[i], 25)} {Fit(GenreName(genreIds[i]), 22)} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
         int issuedCount = 0;
         for (int i = 0; i < count; i++) if (issued[i]) issuedCount++;
         Console.WriteLine($"\nЗаписів: {count}. Видано читачам: {issuedCount}.");
@@ -364,18 +371,24 @@ class Program
     static void SearchByTitle()
     {
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
-        string query = Normalize(ReadValidatedText("Частина назви книги: ", 1, 80, true));
+        Console.Write("Частина назви книги: ");
+        string query = Normalize(Console.ReadLine());
+        if (query.Length == 0)
+        {
+            Console.WriteLine("Порожній пошуковий запит.");
+            return;
+        }
         int found = 0;
         for (int i = 0; i < count; i++)
         {
             if (titles[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
-                Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
+                if (found == 0) Console.WriteLine($"{"№",4}  {Fit("Назва", 25)} {Fit("Жанр", 22)} {"Рік",6} {"Видана",8}");
+                Console.WriteLine($"{ids[i],4}  {Fit(titles[i], 25)} {Fit(GenreName(genreIds[i]), 22)} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
                 found++;
             }
         }
-        Console.WriteLine(found == 0 ? "Нічого не знайдено." : $"\nЗнайдено записів: {found}.");
+        Console.WriteLine(found == 0 ? $"За запитом «{query}» нічого не знайдено." : $"\nЗнайдено записів: {found}.");
     }
     static void SearchByYearRange()
     {
@@ -388,8 +401,8 @@ class Program
         {
             if (years[i] >= from && years[i] <= to)
             {
-                if (found == 0) Console.WriteLine($"{"№",4}  {"Назва",-25} {"Жанр",-25} {"Рік",6} {"Видана",8}");
-                Console.WriteLine($"{ids[i],4}  {titles[i],-25} {GenreName(genreIds[i]),-25} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
+                if (found == 0) Console.WriteLine($"{"№",4}  {Fit("Назва", 25)} {Fit("Жанр", 22)} {"Рік",6} {"Видана",8}");
+                Console.WriteLine($"{ids[i],4}  {Fit(titles[i], 25)} {Fit(GenreName(genreIds[i]), 22)} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
                 found++;
             }
         }
@@ -492,14 +505,14 @@ class Program
         Console.WriteLine(sumYearsMode
         ? "\n=== ЗВЕДЕНА ТАБЛИЦЯ (СУМА РОКІВ ВИДАННЯ) ==="
         : "\n=== ЗВЕДЕНА ТАБЛИЦЯ (КІЛЬКІСТЬ КНИГ) ===");
-        Console.WriteLine($"{"Жанр",-26} | {"У фонді",10} | {"Видана",10} | {"Разом",10}");
-        Console.WriteLine(new string('-', 65));
+        Console.WriteLine($"{Fit("Жанр", 24)} | {"У фонді",10} | {"Видана",10} | {"Разом",10}");
+        Console.WriteLine(new string('-', 63));
         int[] colTotals = new int[cols];
         int grandTotalRows = 0;
         for (int i = 0; i < rows; i++)
         {
             int rowTotal = 0;
-            Console.Write($"{genNames[i],-26} |");
+            Console.Write($"{Fit(genNames[i], 24)} |");
             for (int j = 0; j < cols; j++)
             {
                 Console.Write($" {grid[i, j],10} |");
@@ -509,9 +522,9 @@ class Program
             Console.WriteLine($" {rowTotal,10}");
             grandTotalRows += rowTotal;
         }
-        Console.WriteLine(new string('-', 65));
+        Console.WriteLine(new string('-', 63));
         int grandTotalCols = 0;
-        Console.Write($"{"Разом",-26} |");
+        Console.Write($"{Fit("Разом", 24)} |");
         for (int j = 0; j < cols; j++)
         {
             Console.Write($" {colTotals[j],10} |");
