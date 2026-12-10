@@ -210,7 +210,7 @@ class Program
         string name = ReadValidatedText("Назва жанру: ", 2, 40, false);
         for (int i = 0; i < genCount; i++)
         {
-            if (genNames[i].IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0 && genNames[i].Length == name.Length)
+            if (genNames[i].Equals(name, StringComparison.OrdinalIgnoreCase))
             {
                 Console.WriteLine("Такий жанр уже є в довіднику.");
                 return;
