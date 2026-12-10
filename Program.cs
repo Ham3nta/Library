@@ -89,6 +89,7 @@ class Program
     {
         Console.WriteLine("1 — Пошук за частиною назви");
         Console.WriteLine("2 — Пошук за діапазоном років видання");
+        Console.WriteLine("3 — Пошук за всіма текстовими полями (назва та жанр)");
         Console.Write("Оберіть режим пошуку: ");
         string subChoice = Console.ReadLine();
         Console.WriteLine();
@@ -97,6 +98,7 @@ class Program
         {
             case "1": SearchByTitle(); break;
             case "2": SearchByYearRange(); break;
+            case "3": SearchAllTextFields(); break;
             default: Console.WriteLine("Невідомий режим пошуку."); break;
         }
     }
@@ -326,7 +328,6 @@ class Program
         nextId++;
         Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
     }
-
     static void SeedBooks()
     {
         if (genCount == 0)
@@ -385,6 +386,42 @@ class Program
             {
                 if (found == 0) Console.WriteLine($"{"№",4}  {Fit("Назва", 25)} {Fit("Жанр", 22)} {"Рік",6} {"Видана",8}");
                 Console.WriteLine($"{ids[i],4}  {Fit(titles[i], 25)} {Fit(GenreName(genreIds[i]), 22)} {years[i],6} {(issued[i] ? "так" : "ні"),8}");
+                found++;
+            }
+        }
+        Console.WriteLine(found == 0 ? $"За запитом «{query}» нічого не знайдено." : $"\nЗнайдено записів: {found}.");
+    }
+    static void SearchAllTextFields()
+    {
+        if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
+        Console.WriteLine("Режим збігу:");
+        Console.WriteLine("1 — Будь-де в рядку");
+        Console.WriteLine("2 — Лише з початку значення");
+        int mode = ReadInt("Оберіть режим: ", 1, 2);
+        bool startsWithMode = (mode == 2);
+        Console.Write("Пошуковий запит: ");
+        string query = Normalize(Console.ReadLine());
+        if (query.Length == 0)
+        {
+            Console.WriteLine("Порожній пошуковий запит.");
+            return;
+        }
+        int found = 0;
+        for (int i = 0; i < count; i++)
+        {
+            string genre = GenreName(genreIds[i]);
+            bool matchTitle = startsWithMode
+            ? titles[i].StartsWith(query, StringComparison.OrdinalIgnoreCase)
+            : titles[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            bool matchGenre = startsWithMode
+            ? genre.StartsWith(query, StringComparison.OrdinalIgnoreCase)
+            : genre.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (matchTitle || matchGenre)
+            {
+                if (found == 0)
+                    Console.WriteLine($"{"№",4}  {Fit("Назва", 24)} {Fit("Жанр", 20)} {"Рік",6}  {"Де знайдено",-16}");
+                string where = (matchTitle && matchGenre) ? "Назва, Жанр" : (matchTitle ? "Назва" : "Жанр");
+                Console.WriteLine($"{ids[i],4}  {Fit(titles[i], 24)} {Fit(genre, 20)} {years[i],6}  {where,-16}");
                 found++;
             }
         }
