@@ -41,6 +41,15 @@ class Program
 
         while (true)
         {
+            if (currentUserIdx == -1)
+            {
+                if (!AuthMenu())
+                {
+                    return;
+                }
+                continue;
+            }
+
             ShowMenu();
             Console.Write("Ваш вибір: ");
             string choice = Console.ReadLine();
@@ -59,9 +68,45 @@ class Program
                 case "9": ShowSummary(); break;
                 case "10": GenreMenu(); break;
                 case "11": CodeExperiment(); break;
+                case "12": ChangePassword(); break;
+                case "13":
+                    Console.WriteLine($"Ви вийшли з облікового запису ({logins[currentUserIdx]}).");
+                    currentUserIdx = -1;
+                    break;
                 case "0": return;
                 default: Console.WriteLine("Невідома команда."); break;
             }
+        }
+    }
+
+    static bool AuthMenu()
+    {
+        Console.WriteLine("\n=== АВТОРИЗАЦІЯ У БІБЛІОТЕЦІ ===");
+        Console.WriteLine("1 — Увійти");
+        Console.WriteLine("2 — Зареєструватися");
+        Console.WriteLine("0 — Вихід із програми");
+        Console.Write("Ваш вибір: ");
+        string choice = Console.ReadLine();
+        Console.WriteLine();
+
+        switch (choice)
+        {
+            case "1":
+                int idx = Login();
+                if (idx >= 0)
+                {
+                    currentUserIdx = idx;
+                    Console.WriteLine($"Вітаємо, {fullNames[currentUserIdx]}! Ваша роль: {roles[currentUserIdx]}.");
+                }
+                return true;
+            case "2":
+                Register();
+                return true;
+            case "0":
+                return false;
+            default:
+                Console.WriteLine("Невідома команда. Спочатку увійдіть або зареєструйтеся.");
+                return true;
         }
     }
 
@@ -76,6 +121,117 @@ class Program
             roles[0] = "адміністратор";
             userActive[0] = true;
             userCount++;
+        }
+    }
+
+    static bool Register()
+    {
+        if (userCount == UserCapacity)
+        {
+            Console.WriteLine("Більше користувачів додати не можна.");
+            return false;
+        }
+
+        string login = ReadLogin("Логін (3-20 символів, латиниця/цифри): ", 3, 20);
+
+        for (int i = 0; i < userCount; i++)
+        {
+            if (logins[i].ToLower() == login.ToLower())
+            {
+                Console.WriteLine("Такий логін уже зайнятий.");
+                return false;
+            }
+        }
+
+        string password = ReadPassword("Пароль (мін. 4 символи): ");
+        if (password.Length < 4)
+        {
+            Console.WriteLine("Пароль закороткий.");
+            return false;
+        }
+
+        string fullName = ReadValidatedText("Прізвище та ім'я: ", 2, 40, false);
+
+        userIds[userCount] = nextUserId;
+        logins[userCount] = login;
+        hashes[userCount] = PasswordHash(password);
+        fullNames[userCount] = fullName;
+        roles[userCount] = "користувач";
+        userActive[userCount] = true;
+
+        userCount++;
+        nextUserId++;
+
+        Console.WriteLine($"Користувача {login} створено з роллю «користувач». Тепер ви можете увійти.");
+        return true;
+    }
+
+    static int Login()
+    {
+        string login = ReadLogin("Логін: ", 1, 20);
+        string password = ReadPassword("Пароль: ");
+        int hash = PasswordHash(password);
+
+        for (int i = 0; i < userCount; i++)
+        {
+            if (logins[i].ToLower() == login.ToLower()
+                && hashes[i] == hash
+                && userActive[i])
+            {
+                return i;
+            }
+        }
+
+        Console.WriteLine("Неправильний логін або пароль.");
+        return -1;
+    }
+
+    static void ChangePassword()
+    {
+        if (currentUserIdx == -1) return;
+
+        string oldPassword = ReadPassword("Введіть поточний пароль: ");
+        if (PasswordHash(oldPassword) != hashes[currentUserIdx])
+        {
+            Console.WriteLine("Поточний пароль неправильний.");
+            return;
+        }
+
+        string newPassword1 = ReadPassword("Введіть новий пароль (мін. 4 символи): ");
+        if (newPassword1.Length < 4)
+        {
+            Console.WriteLine("Новий пароль закороткий.");
+            return;
+        }
+
+        string newPassword2 = ReadPassword("Повторіть новий пароль: ");
+        if (newPassword1 != newPassword2)
+        {
+            Console.WriteLine("Паролі не збігаються. Зміну скасовано.");
+            return;
+        }
+
+        hashes[currentUserIdx] = PasswordHash(newPassword1);
+        Console.WriteLine("Пароль успішно змінено.");
+    }
+
+    static string ReadLogin(string prompt, int minLen, int maxLen)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            string value = Normalize(Console.ReadLine());
+            if (value.Length < minLen || value.Length > maxLen)
+            {
+                Console.WriteLine($"Довжина логіна має бути від {minLen} до {maxLen} символів.");
+                continue;
+            }
+            if (value.Contains(" "))
+            {
+                Console.WriteLine("Логін не може містити пробіли.");
+                continue;
+            }
+            return value;
         }
     }
 
@@ -151,7 +307,7 @@ class Program
 
     static void ShowMenu()
     {
-        Console.WriteLine("\n=== БІБЛІОТЕКА ===");
+        Console.WriteLine($"\n=== БІБЛІОТЕКА ({fullNames[currentUserIdx]} — {roles[currentUserIdx]}) ===");
         Console.WriteLine("1 — Показати всі книги");
         Console.WriteLine("2 — Додати книгу");
         Console.WriteLine("3 — Знайти книгу за умовою");
@@ -163,7 +319,9 @@ class Program
         Console.WriteLine("9 — Загальні підсумки");
         Console.WriteLine("10 — Довідник жанрів");
         Console.WriteLine("11 — Дослід із кодами символів");
-        Console.WriteLine("0 — Вихід");
+        Console.WriteLine("12 — Змінити пароль");
+        Console.WriteLine("13 — Вийти з облікового запису");
+        Console.WriteLine("0 — Вихід із програми");
     }
 
     static void GenreMenu()
