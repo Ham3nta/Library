@@ -318,6 +318,13 @@ class Program
 
         Console.WriteLine(new string('-', 38));
         Console.WriteLine($"Підсумок: символів (Length) = {text.Length}, байтів (UTF-8) = {Encoding.UTF8.GetByteCount(text)}");
+
+        Console.WriteLine("\n=== ПОРІВНЯННЯ ВІДБИТКІВ ПАРОЛІВ ===");
+        string[] testPasswords = { "pass123", "qwerty", "321ssap", "pass123" };
+        for (int i = 0; i < testPasswords.Length; i++)
+        {
+            Console.WriteLine($"Пароль «{testPasswords[i]}» -> відбиток: {PasswordHash(testPasswords[i])}");
+        }
     }
 
     static void ShowMenu()
@@ -333,7 +340,7 @@ class Program
         Console.WriteLine("8 — Розрахунок пені за прострочення");
         Console.WriteLine("9 — Загальні підсумки");
         if (IsAdmin()) Console.WriteLine("10 — Довідник жанрів");
-        Console.WriteLine("11 — Дослід із кодами символів");
+        Console.WriteLine("11 — Дослід із кодами символів та відбитками");
         Console.WriteLine("12 — Змінити пароль");
         Console.WriteLine("13 — Вийти з облікового запису");
         Console.WriteLine("0 — Вихід із програми");
