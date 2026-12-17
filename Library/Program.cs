@@ -79,6 +79,21 @@ class Program
         }
     }
 
+    static bool IsAdmin()
+    {
+        return currentUserIdx >= 0 && roles[currentUserIdx] == "адміністратор";
+    }
+
+    static bool RequireAdmin()
+    {
+        if (!IsAdmin())
+        {
+            Console.WriteLine("Відмова в доступі: ця дія доступна лише адміністратору.");
+            return false;
+        }
+        return true;
+    }
+
     static bool AuthMenu()
     {
         Console.WriteLine("\n=== АВТОРИЗАЦІЯ У БІБЛІОТЕЦІ ===");
@@ -309,15 +324,15 @@ class Program
     {
         Console.WriteLine($"\n=== БІБЛІОТЕКА ({fullNames[currentUserIdx]} — {roles[currentUserIdx]}) ===");
         Console.WriteLine("1 — Показати всі книги");
-        Console.WriteLine("2 — Додати книгу");
+        if (IsAdmin()) Console.WriteLine("2 — Додати книгу");
         Console.WriteLine("3 — Знайти книгу за умовою");
-        Console.WriteLine("4 — Змінити запис");
-        Console.WriteLine("5 — Видалити запис");
+        if (IsAdmin()) Console.WriteLine("4 — Змінити запис");
+        if (IsAdmin()) Console.WriteLine("5 — Видалити запис");
         Console.WriteLine("6 — Зведена таблиця (жанри × статус)");
-        Console.WriteLine("7 — Заповнити тестовими даними");
+        if (IsAdmin()) Console.WriteLine("7 — Заповнити тестовими даними");
         Console.WriteLine("8 — Розрахунок пені за прострочення");
         Console.WriteLine("9 — Загальні підсумки");
-        Console.WriteLine("10 — Довідник жанрів");
+        if (IsAdmin()) Console.WriteLine("10 — Довідник жанрів");
         Console.WriteLine("11 — Дослід із кодами символів");
         Console.WriteLine("12 — Змінити пароль");
         Console.WriteLine("13 — Вийти з облікового запису");
@@ -326,6 +341,8 @@ class Program
 
     static void GenreMenu()
     {
+        if (!RequireAdmin()) return;
+
         Console.WriteLine("=== ДОВІДНИК ЖАНРІВ ===");
         Console.WriteLine("1 — Показати всі жанри");
         Console.WriteLine("2 — Додати жанр");
@@ -459,6 +476,8 @@ class Program
 
     static void AddGenre()
     {
+        if (!RequireAdmin()) return;
+
         if (genCount == GenreCapacity)
         {
             Console.WriteLine("Довідник жанрів заповнений.");
@@ -501,6 +520,8 @@ class Program
 
     static void ToggleGenreActive()
     {
+        if (!RequireAdmin()) return;
+
         if (genCount == 0)
         {
             Console.WriteLine("Довідник жанрів порожній.");
@@ -568,6 +589,8 @@ class Program
 
     static void AddBook()
     {
+        if (!RequireAdmin()) return;
+
         if (count == Capacity) { Console.WriteLine("Сховище заповнене."); return; }
 
         int selectedGenreId = SelectActiveGenre();
@@ -589,6 +612,8 @@ class Program
 
     static void SeedBooks()
     {
+        if (!RequireAdmin()) return;
+
         if (genCount == 0)
         {
             string[] sampleGenres = { "Пригодницький роман", "Урбаністичний роман", "Драма-феєрія", "Соціально-побутова повість", "Історична повість" };
@@ -711,6 +736,8 @@ class Program
 
     static void EditBook()
     {
+        if (!RequireAdmin()) return;
+
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
         int id = ReadInt("Номер книги для редагування: ", 1, int.MaxValue);
         int index = FindIndexById(ids, count, id);
@@ -755,6 +782,8 @@ class Program
 
     static void DeleteBook()
     {
+        if (!RequireAdmin()) return;
+
         if (count == 0) { Console.WriteLine("Сховище порожнє."); return; }
         int id = ReadInt("Номер книги для видалення: ", 1, int.MaxValue);
         int index = FindIndexById(ids, count, id);
